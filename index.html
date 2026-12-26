@@ -810,5 +810,27 @@
       document.getElementById("ships").innerHTML = `<div class="error">運航情報を読み込めませんでした。時間をおいて開き直してください。</div>`;
     });
 </script>
+<script>
+// 新しい版が公開されていたら自動で読み込み直す（起動時と、裏から戻った時）。
+// 版を上げる時は APP_VERSION と version.json の数字を揃える。
+(() => {
+  const APP_VERSION = 1;
+  async function checkVersion() {
+    try {
+      const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const { version } = await res.json();
+      // 同じ版への読み込み直しは1回だけ（反映待ちで繰り返さないように）
+      if (!(version > APP_VERSION) || sessionStorage.getItem("reloadedFor") === String(version)) return;
+      sessionStorage.setItem("reloadedFor", String(version));
+      await fetch(location.pathname, { cache: "reload" });
+      location.reload();
+    } catch (e) { /* 圏外などは今の画面のまま */ }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkVersion(); });
+  checkVersion();
+})();
+</script>
 </body>
 </html>
